@@ -1,0 +1,5 @@
+engine/target/
+*.log
+.env
+go.work
+go.work.sum

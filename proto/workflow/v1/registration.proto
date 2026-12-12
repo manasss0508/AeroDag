@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package workflow.v1;
+
+// Worker SDK -> Engine.
+service RegistrationService {
+  // Registers (or re-registers) a worker, its reachable address and its handler names.
+  rpc RegisterWorker(RegisterWorkerRequest) returns (RegisterWorkerResponse);
+  // Keeps the worker ACTIVE. Workers that stop heartbeating become UNAVAILABLE.
+  rpc Heartbeat(HeartbeatRequest) returns (HeartbeatResponse);
+  // Graceful shutdown: the worker stops receiving tasks.
+  rpc DeregisterWorker(DeregisterWorkerRequest) returns (DeregisterWorkerResponse);
+  // Submits a workflow YAML. The engine parses, validates (including that every
+  // handler is registered by this worker) and stores it.
+  rpc RegisterWorkflow(RegisterWorkflowRequest) returns (RegisterWorkflowResponse);
+}
+
+message RegisterWorkerRequest {
+  string worker_id = 1;
+  // host:port the engine will dial to call WorkerService.ExecuteTask.
+  string address = 2;
+  repeated string handlers = 3;
+}
+
+message RegisterWorkerResponse {
+  string worker_id = 1;
+  uint32 heartbeat_interval_seconds = 2;
+}
+
+message HeartbeatRequest {
+  string worker_id = 1;
+}
+
+message HeartbeatResponse {
+  // false when the engine does not know this worker (e.g. its record was lost);
+  // the worker should call RegisterWorker again.
+  bool known = 1;
+}
+
+message DeregisterWorkerRequest {
+  string worker_id = 1;
+}
+
+message DeregisterWorkerResponse {}
+
+message RegisterWorkflowRequest {
+  string worker_id = 1;
+  string workflow_yaml = 2;
+}
+
+message RegisterWorkflowResponse {
+  string workflow_name = 1;
+  uint32 version = 2;
+  // false when an identical definition was already registered (idempotent re-registration).
+  bool created = 3;
+  uint32 task_count = 4;
+}

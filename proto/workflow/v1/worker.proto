@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package workflow.v1;
+
+// Engine -> Worker SDK. Served by every worker.
+service WorkerService {
+  rpc ExecuteTask(ExecuteTaskRequest) returns (ExecuteTaskResponse);
+}
+
+message ExecuteTaskRequest {
+  string workflow_id = 1;
+  string workflow_name = 2;
+  uint32 workflow_version = 3;
+  string task_id = 4;
+  string handler = 5;
+  // 1-based attempt number.
+  uint32 attempt = 6;
+  uint32 max_attempts = 7;
+  // Resolved task input (templates already applied by the engine).
+  bytes input_json = 8;
+  // The engine stops waiting at this time; handlers should respect it.
+  int64 deadline_unix_ms = 9;
+}
+
+message ExecuteTaskResponse {
+  bool success = 1;
+  bytes output_json = 2;
+  string error_message = 3;
+  // false = do not retry this failure (e.g. invalid input).
+  bool retryable = 4;
+}

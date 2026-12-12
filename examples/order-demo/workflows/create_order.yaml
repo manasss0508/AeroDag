@@ -1,0 +1,35 @@
+# The steps of an order, and the order they run in:
+#
+#   validate_order ──► charge_payment ──┐
+#                 └──► reserve_stock ───┴──► send_email
+#
+name: create_order
+version: 1
+
+tasks:
+  - id: validate_order
+    handler: validate_order
+    input: "{{ workflow.input }}"                 # the order sent by the API
+
+  - id: charge_payment
+    handler: charge_payment
+    depends_on: [validate_order]                  # runs after validate_order
+    input: "{{ tasks.validate_order.output }}"    # gets validate_order's result
+    retry:
+      max_attempts: 3                             # try up to 3 times if it fails
+
+  - id: reserve_stock
+    handler: reserve_stock
+    depends_on: [validate_order]                  # runs at the same time as charge_payment
+    input: "{{ tasks.validate_order.output }}"
+
+  - id: send_email
+    handler: send_email
+    depends_on: [charge_payment, reserve_stock]   # waits for both
+    input: "{{ tasks.validate_order.output }}"
+
+# What the API gets back when the order is done.
+output:
+  total: "{{ tasks.validate_order.output.total }}"
+  payment_id: "{{ tasks.charge_payment.output.payment_id }}"
+  reservation_id: "{{ tasks.reserve_stock.output.reservation_id }}"

@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package workflow.v1;
+
+// Lifecycle of a workflow instance.
+enum WorkflowStatus {
+  WORKFLOW_STATUS_UNSPECIFIED = 0;
+  WORKFLOW_STATUS_RUNNING = 1;
+  WORKFLOW_STATUS_COMPLETED = 2;
+  WORKFLOW_STATUS_FAILED = 3;
+  WORKFLOW_STATUS_CANCELLED = 4;
+}
+
+// Lifecycle of a single task inside a workflow instance.
+enum TaskStatus {
+  TASK_STATUS_UNSPECIFIED = 0;
+  TASK_STATUS_BLOCKED = 1;   // waiting for dependencies
+  TASK_STATUS_READY = 2;     // dependencies done, waiting to be dispatched (or waiting for retry backoff)
+  TASK_STATUS_RUNNING = 3;   // dispatched to a worker
+  TASK_STATUS_COMPLETED = 4;
+  TASK_STATUS_FAILED = 5;
+  TASK_STATUS_CANCELLED = 6;
+}
+
+message TaskInfo {
+  string task_id = 1;
+  string handler = 2;
+  TaskStatus status = 3;
+  uint32 attempt = 4;
+  uint32 max_attempts = 5;
+  bytes input_json = 6;
+  bytes output_json = 7;
+  string error = 8;
+  string worker_id = 9;
+  int64 started_at_unix_ms = 10;
+  int64 completed_at_unix_ms = 11;
+}
+
+message WorkflowInfo {
+  string workflow_id = 1;
+  string workflow_name = 2;
+  uint32 version = 3;
+  WorkflowStatus status = 4;
+  bytes input_json = 5;
+  bytes output_json = 6;
+  string error = 7;
+  int64 created_at_unix_ms = 8;
+  int64 completed_at_unix_ms = 9;
+  repeated TaskInfo tasks = 10;
+}
